@@ -40,7 +40,7 @@
                 />
             </xpath>
             <field name="order_line" position="attributes">
-                <attribute name="options">{"reload_on_button": 1}</attribute>
+                <attribute name="options">{'reload_on_button': 1, 'hide_composition': True, 'hide_prices': True, 'subsections': True}</attribute>
             </field>
             <xpath
                 expr="//field[@name='order_line']/form//field[@name='product_uom_id']"
