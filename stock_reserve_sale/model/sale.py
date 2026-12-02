@@ -1,5 +1,7 @@
 # Copyright 2013 Camptocamp SA - Guewen Baconnier
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+from markupsafe import Markup
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Command
@@ -115,7 +117,7 @@ class SaleOrder(models.Model):
             }
         res = super().write(vals)
         for order in self:
-            body = ""
+            body = Markup()
             for command in vals.get("order_line", []):
                 if command[0] == Command.UPDATE and set(command[2]).intersection(
                     _LINE_KEYS
@@ -123,31 +125,33 @@ class SaleOrder(models.Model):
                     body += order.get_message(
                         dict_old_lines.get(command[1]), command[2]
                     )
-            if body != "":
+            if body:
                 order.message_post(body=body)
         return res
 
     @api.model
     def get_message(self, old_vals, new_vals):
         ProductProduct = self.env["product.product"]
-        body = self.env._("<p>Modified Order line data</p>")
+        body = Markup("<p>%s</p>") % self.env._("Modified Order line data")
         if "product_id" in new_vals:
             old_product = old_vals["product_id"].display_name
             new_product = ProductProduct.browse(new_vals["product_id"]).display_name
-            body += self.env._("<div>     <b>Product</b>: ")
-            body += f"{old_product} → {new_product}</div>"
+            body += Markup("<div><b>%s</b>: %s → %s</div>") % (
+                self.env._("Product"),
+                old_product,
+                new_product,
+            )
         if "product_uom_qty" in new_vals:
             if "product_id" not in new_vals:
-                body += self.env._(
-                    "<div>     <b>Product</b>: %(product_name)s",
-                    product_name=old_vals["product_id"].display_name,
+                body += Markup("<div><b>%s</b>: %s</div>") % (
+                    self.env._("Product"),
+                    old_vals["product_id"].display_name,
                 )
-            body += self.env._("<div>     <b>Product qty.</b>: ")
-            body += "{} → {}</div>".format(
+            body += Markup("<div><b>%s</b>: %s → %s</div>") % (
+                self.env._("Product qty."),
                 old_vals["product_uom_qty"],
                 float(new_vals["product_uom_qty"]),
             )
-        body += "<br/>"
         return body
 
     @api.ondelete(at_uninstall=False)
